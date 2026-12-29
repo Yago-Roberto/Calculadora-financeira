@@ -15,17 +15,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
  * Lista que some aos poucos no topo e na base, em vez de ser cortada. Cada degradê só aparece quando há conteúdo
- * escondido daquele lado. [reversa] é a lista com `reverseLayout`, em que avançar é subir.
+ * escondido daquele lado. [reversa] é a lista com `reverseLayout`, em que avançar é subir. [fundo] é a cor atrás da lista.
  */
 @Composable
-fun ComDegrade(estado: LazyListState, alturaDaBase: Dp, reversa: Boolean = false, lista: @Composable () -> Unit) {
-    val f = MaterialTheme.colorScheme.background
+fun ComDegrade(
+    estado: LazyListState,
+    alturaDaBase: Dp,
+    reversa: Boolean = false,
+    fundo: Color = MaterialTheme.colorScheme.background,
+    lista: @Composable () -> Unit,
+) {
+    val f = fundo
     val vazio = f.copy(alpha = 0f)
     val topo by animateFloatAsState(if (if (reversa) estado.canScrollForward else estado.canScrollBackward) 1f else 0f, label = "topo")
     val base by animateFloatAsState(if (if (reversa) estado.canScrollBackward else estado.canScrollForward) 1f else 0f, label = "base")

@@ -23,16 +23,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -67,6 +74,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,70 +85,56 @@ import com.fincalc.yrrc.engine.NumberFormat
 import com.fincalc.yrrc.ui.theme.KeyColors
 import com.fincalc.yrrc.ui.theme.dynamicKeyColors
 
+/** Calculadora e, por cima dela no celular, o painel de histórico e memória. Nas telas grandes os dois ficam lado a lado. */
 @Composable
-fun CalculatorScreen(vm: CalculatorViewModel = viewModel()) {
+fun CalculatorScreen(vm: CalculatorViewModel = viewModel(), fold: Fold? = currentFold()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var historyOpen by rememberSaveable { mutableStateOf(false) }
+    var panelOpen by rememberSaveable { mutableStateOf(false) }
+    // o que o painel mostra: o Sobre ou o histórico, com a aba dele
+    var about by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val onKey: (Key) -> Unit = vm::press
-    val cs = MaterialTheme.colorScheme
-    val keyColors = dynamicKeyColors(cs, cs.background.luminance() < 0.5f)
     // voltar preditivo: o painel encolhe e mostra a calculadora atrás enquanto o gesto acontece
     var backProgress by remember { mutableFloatStateOf(0f) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val landscape = maxWidth > maxHeight
-        Box(Modifier.fillMaxSize()) {
-            if (landscape) {
-                Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    Row(Modifier.fillMaxWidth().weight(0.27f), verticalAlignment = Alignment.Top) {
-                        TopIcons(onHistory = { tab = 0; historyOpen = true }, onAbout = { tab = 2; historyOpen = true })
-                        Lcd(state, compact = true, modifier = Modifier.weight(1f).fillMaxHeight())
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    KeyGrid(
-                        10, 4, LandscapeCells, 6.dp, Modifier.fillMaxWidth().weight(0.73f),
-                        bands = LandscapeBands, bandSpace = 11.dp, bandColor = keyColors.fLabel,
-                    ) { c ->
-                        HpKey(c.key, state.keyMode, keyColors, onKey, c.fText)
-                    }
-                }
-            } else {
-                Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 14.dp)) {
-                    TopIcons(
-                        onHistory = { tab = 0; historyOpen = true },
-                        onAbout = { tab = 2; historyOpen = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        spread = true,
-                    )
-                    Lcd(state, compact = false, modifier = Modifier.fillMaxWidth().weight(0.27f))
-                    Spacer(Modifier.height(14.dp))
-                    KeyGrid(
-                        5, 8, PortraitCells, 8.dp, Modifier.fillMaxWidth().weight(0.73f),
-                        bands = PortraitBands, bandSpace = 12.dp, bandColor = keyColors.fLabel,
-                    ) { c ->
-                        HpKey(c.key, state.keyMode, keyColors, onKey, c.fText)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                }
-            }
+        val layout = screenLayout(maxWidth, maxHeight, fold)
+        val parts = remember(vm) {
+            Parts(
+                onKey = vm::press,
+                onClear = vm::clearHistory,
+                onHistory = { tab = 0; about = false; panelOpen = true },
+                onAbout = { about = true; panelOpen = true },
+                onTab = { tab = it },
+            )
         }
+        when (layout) {
+            ScreenLayout.PHONE -> Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 14.dp)) {
+                PhoneCalculator(state, parts, history = true)
+            }
+            ScreenLayout.LANDSCAPE -> LandscapeCalculator(state, parts)
+            ScreenLayout.COLUMNS -> ColumnsLayout(state, parts, tab, maxWidth, fold)
+            ScreenLayout.STACKED -> StackedLayout(state, parts, maxWidth)
+            ScreenLayout.TABLETOP, ScreenLayout.FLIP -> HalfOpenLayout(state, parts, tab, fold!!, flip = layout == ScreenLayout.FLIP)
+        }
+        // o histórico já está à vista: ao abrir o aparelho, o painel que cobria a tela fechada não tem mais o que fazer
+        val alwaysVisible = layout == ScreenLayout.COLUMNS || layout == ScreenLayout.STACKED || layout == ScreenLayout.TABLETOP
+        LaunchedEffect(alwaysVisible) { if (alwaysVisible && !about) panelOpen = false }
 
         // registrado antes do painel, para o voltar das licenças (dentro do painel) ter prioridade
-        PredictiveBackHandler(enabled = historyOpen) { events ->
+        PredictiveBackHandler(enabled = panelOpen) { events ->
             try {
                 events.collect { backProgress = it.progress }
-                historyOpen = false
+                panelOpen = false
             } catch (e: CancellationException) {
                 // gesto cancelado: o painel volta ao normal
                 backProgress = 0f
             }
         }
         // ao abrir de novo, o painel começa no tamanho normal
-        LaunchedEffect(historyOpen) { if (historyOpen) backProgress = 0f }
+        LaunchedEffect(panelOpen) { if (panelOpen) backProgress = 0f }
 
         AnimatedVisibility(
-            visible = historyOpen,
+            visible = panelOpen,
             enter = slideInVertically { it / 4 } + fadeIn(),
             exit = slideOutVertically { it / 4 } + fadeOut(),
         ) {
@@ -150,28 +144,143 @@ fun CalculatorScreen(vm: CalculatorViewModel = viewModel()) {
                 shape = RoundedCornerShape((32 * backProgress).dp)
                 clip = backProgress > 0f
             }
-            if (tab == 2) AboutScreen(onClose = { historyOpen = false }, modifier = gesto)
+            if (about) AboutScreen(onClose = { panelOpen = false }, modifier = gesto)
             else HistoryPanel(
                 modifier = gesto,
                 state = state,
                 tab = tab,
-                onTab = { tab = it },
-                onClose = { historyOpen = false },
-                onClear = vm::clearHistory,
+                onTab = parts.onTab,
+                onClose = { panelOpen = false },
+                onClear = parts.onClear,
             )
         }
     }
 }
 
-/** Histórico à esquerda e Sobre à direita (no retrato); na paisagem ficam lado a lado, antes do visor. */
+/** O que as arrumações da tela podem pedir. */
+private class Parts(
+    val onKey: (Key) -> Unit,
+    val onClear: () -> Unit,
+    val onHistory: () -> Unit,
+    val onAbout: () -> Unit,
+    val onTab: (Int) -> Unit,
+)
+
+/** Teclado do celular (5×8) ou o da HP-12C ([wide], 10×4). */
 @Composable
-private fun TopIcons(onHistory: () -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier, spread: Boolean = false) {
+private fun Keys(state: UiState, onKey: (Key) -> Unit, wide: Boolean, modifier: Modifier, gap: Dp = if (wide) 6.dp else 8.dp) {
+    val cs = MaterialTheme.colorScheme
+    val colors = dynamicKeyColors(cs, cs.background.luminance() < 0.5f)
+    KeyGrid(
+        if (wide) 10 else 5, if (wide) 4 else 8, if (wide) LandscapeCells else PortraitCells, gap, modifier,
+        bands = if (wide) LandscapeBands else PortraitBands, bandSpace = if (wide) 11.dp else 12.dp, bandColor = colors.fLabel,
+    ) { c ->
+        HpKey(c.key, state.keyMode, colors, onKey, c.fText)
+    }
+}
+
+/** A calculadora do celular em pé. [history] mostra o botão do histórico, que sai quando ele já está ao lado. */
+@Composable
+private fun ColumnScope.PhoneCalculator(state: UiState, parts: Parts, history: Boolean) {
+    TopIcons(if (history) parts.onHistory else null, parts.onAbout, Modifier.fillMaxWidth(), spread = true)
+    Lcd(state, compact = false, modifier = Modifier.fillMaxWidth().weight(0.27f))
+    Spacer(Modifier.height(14.dp))
+    Keys(state, parts.onKey, wide = false, modifier = Modifier.fillMaxWidth().weight(0.73f))
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun LandscapeCalculator(state: UiState, parts: Parts) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth().weight(0.27f), verticalAlignment = Alignment.Top) {
+            TopIcons(parts.onHistory, parts.onAbout)
+            Lcd(state, compact = true, modifier = Modifier.weight(1f).fillMaxHeight())
+        }
+        Spacer(Modifier.height(6.dp))
+        Keys(state, parts.onKey, wide = true, modifier = Modifier.fillMaxWidth().weight(0.73f))
+    }
+}
+
+/**
+ * Tablet deitado e dobrável aberto. Quando a dobra desce pelo meio, cada lado dela fica com uma parte. Com largura de
+ * sobra, histórico e memória têm uma coluna cada; se não, dividem o painel.
+ */
+@Composable
+private fun ColumnsLayout(state: UiState, parts: Parts, tab: Int, width: Dp, fold: Fold?) {
+    val split = fold?.takeIf { it.vertical && it.start >= width * 0.35f && it.end <= width * 0.6f }
+    val three = split == null && width >= 1000.dp
+    Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))) {
+        val left = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+            .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp).fillMaxSize()
+        Box(if (split != null) Modifier.width(split.start) else Modifier.weight(1f)) {
+            if (three) Row(left, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                HistoryCard(state, parts.onClear, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.weight(0.9f)) { MemoryList(state, PaddingValues()) }
+            } else SidePanel(state, tab, parts.onTab, parts.onClear, left)
+        }
+        if (split != null) Spacer(Modifier.width(split.end - split.start))
+        val calc = if (three) (width * 0.375f).coerceIn(400.dp, 560.dp) else (width * 0.5f).coerceIn(340.dp, 480.dp)
+        Column(
+            (if (split != null) Modifier.weight(1f) else Modifier.width(calc)).fillMaxHeight()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)).padding(start = 14.dp, end = 14.dp),
+        ) { PhoneCalculator(state, parts, history = false) }
+    }
+}
+
+/** Tablet em pé: as teclas guardam a proporção das do celular e o resto da altura fica para o histórico e a memória. */
+@Composable
+private fun StackedLayout(state: UiState, parts: Parts, width: Dp) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
+        TopIcons(null, parts.onAbout, Modifier.fillMaxWidth(), spread = true)
+        Row(Modifier.fillMaxWidth().weight(0.66f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            HistoryCard(state, parts.onClear, Modifier.weight(1f).fillMaxHeight())
+            Box(Modifier.weight(1f)) { MemoryList(state, PaddingValues(), dense = true) }
+        }
+        Spacer(Modifier.height(20.dp))
+        Lcd(state, compact = false, modifier = Modifier.fillMaxWidth().weight(0.34f), maxText = 104.sp)
+        Spacer(Modifier.height(14.dp))
+        Keys(state, parts.onKey, wide = true, modifier = Modifier.fillMaxWidth().height(width * 0.46f), gap = 8.dp)
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** Meio aberto, apoiado na mesa: o que se lê fica na metade de cima, as teclas na de baixo e nada em cima da dobra. */
+@Composable
+private fun HalfOpenLayout(state: UiState, parts: Parts, tab: Int, fold: Fold, flip: Boolean) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = if (flip) 14.dp else 18.dp)) {
+        val top = Modifier.fillMaxWidth().height(fold.start).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(bottom = 14.dp)
+        if (flip) BoxWithConstraints(top) {
+            val room = maxHeight >= 400.dp
+            Column {
+                TopIcons(parts.onHistory, parts.onAbout, Modifier.fillMaxWidth(), spread = true)
+                Lcd(state, compact = false, modifier = Modifier.fillMaxWidth().weight(1f))
+                if (room) { Spacer(Modifier.height(8.dp)); Block(stringResource(R.string.pilha), state.stack, dense = true) }
+            }
+        } else Row(top, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            SidePanel(state, tab, parts.onTab, parts.onClear, Modifier.weight(1f).fillMaxHeight().padding(top = 10.dp), dense = true)
+            Column(Modifier.weight(1f)) {
+                TopIcons(null, parts.onAbout, Modifier.fillMaxWidth(), spread = true)
+                Lcd(state, compact = false, modifier = Modifier.fillMaxWidth().weight(1f))
+            }
+        }
+        Spacer(Modifier.height(fold.end - fold.start))
+        Keys(
+            state, parts.onKey, wide = !flip, gap = if (flip) 6.dp else 8.dp,
+            modifier = Modifier.fillMaxWidth().weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(top = 14.dp, bottom = 12.dp),
+        )
+    }
+}
+
+/** Histórico à esquerda e Sobre à direita (no retrato); na paisagem ficam lado a lado, antes do visor. Sem [onHistory], só o Sobre. */
+@Composable
+private fun TopIcons(onHistory: (() -> Unit)?, onAbout: () -> Unit, modifier: Modifier = Modifier, spread: Boolean = false) {
     Row(
         modifier.height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        SmallIconButton(R.drawable.ic_history, stringResource(R.string.historico), onHistory)
+        if (onHistory != null) SmallIconButton(R.drawable.ic_history, stringResource(R.string.historico), onHistory)
         if (spread) Spacer(Modifier.weight(1f))
         SmallIconButton(R.drawable.ic_info, stringResource(R.string.sobre_e_licencas), onAbout)
     }
@@ -189,7 +298,7 @@ private fun SmallIconButton(icon: Int, label: String, onClick: () -> Unit, size:
 
 /** Visor direto no fundo, sem caixa, como a calculadora da Samsung. */
 @Composable
-private fun Lcd(state: UiState, compact: Boolean, modifier: Modifier) {
+private fun Lcd(state: UiState, compact: Boolean, modifier: Modifier, maxText: TextUnit = 76.sp) {
     val cs = MaterialTheme.colorScheme
     val d = state.display
     val small = if (compact) 11.sp else 12.sp
@@ -212,7 +321,7 @@ private fun Lcd(state: UiState, compact: Boolean, modifier: Modifier) {
                     textAlign = TextAlign.End,
                     fontFeatureSettings = "tnum",
                 ),
-                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 76.sp, stepSize = 1.sp),
+                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = maxText, stepSize = 1.sp),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = visor },
             )
         }
@@ -349,7 +458,7 @@ fun HpKey(key: Key, mode: KeyMode, kc: KeyColors, onPress: (Key) -> Unit, fText:
 
 /** Rótulo f ou g numa linha, que diminui até caber na largura dada. */
 @Composable
-private fun SmallLabel(text: String, size: androidx.compose.ui.unit.TextUnit, width: Dp, color: Color, bold: Boolean) {
+private fun SmallLabel(text: String, size: TextUnit, width: Dp, color: Color, bold: Boolean) {
     BasicText(
         text = text,
         maxLines = 1,

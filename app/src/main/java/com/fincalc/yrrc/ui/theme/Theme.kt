@@ -18,7 +18,7 @@ val FundoEscuro = Color(0xFF080808)
 
 /**
  * Tema com as cores dinâmicas do sistema (Material You / paleta da One UI).
- * Como o app exige Android 15, as cores dinâmicas estão sempre disponíveis.
+ * Existem desde o Android 12, o mais antigo que o app aceita.
  */
 @Composable
 fun CalcTheme(content: @Composable () -> Unit) {

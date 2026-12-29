@@ -25,7 +25,7 @@
     <string name="codigo_no_github">Source code on GitHub</string>
     <string name="credito_app">Yago Roberto Reis Costa · Apache License 2.0, no warranty</string>
     <string name="credito_kotlin">JetBrains s.r.o. and contributors · Apache 2.0</string>
-    <string name="credito_androidx">Core, Activity, Lifecycle, DataStore, Compose UI, Foundation and Material 3 · Android Open Source Project · Apache 2.0</string>
+    <string name="credito_androidx">Core, Activity, Lifecycle, DataStore, Window, Compose UI, Foundation and Material 3 · Android Open Source Project · Apache 2.0</string>
 
     <!-- Palavras que entram nas linhas do histórico -->
     <string name="hist_juros">interest</string>

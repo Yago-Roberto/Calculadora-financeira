@@ -1,7 +1,7 @@
 # Calculadora Financeira
 
 ![Licença Apache 2.0](https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-blue)
-![Android 15+](https://img.shields.io/badge/Android-15%2B-3DDC84)
+![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84)
 ![Kotlin e Jetpack Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF)
 
 Calculadora financeira RPN para Android que segue o funcionamento da HP-12C, com visual inspirado na
@@ -14,6 +14,10 @@ sem conta e sem acesso à internet. Projeto independente: veja o [aviso legal](#
   <img src="docs/prints/claro.jpg" alt="Calculadora no tema claro" width="300">
 </p>
 
+<p align="center">
+  <img src="docs/prints/telas-grandes.jpg" alt="Calculadora no tablet deitado, no dobrável aberto e no tablet em pé" width="820">
+</p>
+
 ## Recursos
 
 - **RPN de verdade:** pilha X, Y, Z, T e LSTx, 20 registradores e aritmética nos registradores.
@@ -24,6 +28,8 @@ sem conta e sem acesso à internet. Projeto independente: veja o [aviso legal](#
 - **Modo de programação** como o da HP-12C, com até 99 linhas, desvios e testes condicionais.
 - **Histórico, pilha e memória** num painel, e o estado guardado entre uma abertura e outra.
 - **Retrato e paisagem**, tema claro e escuro, e ícone adaptável com camada para ícones temáticos.
+- **Tablets e dobráveis:** histórico, pilha e memória sempre à vista, ao lado da calculadora. Meio aberto na mesa, o
+  visor fica na metade de cima e as teclas na de baixo, sem nada em cima da dobra.
 - **Inglês e português**, pelo idioma do sistema, com o separador decimal da região.
 
 ## Instalar
@@ -31,7 +37,7 @@ sem conta e sem acesso à internet. Projeto independente: veja o [aviso legal](#
 1. Baixe o APK da versão mais recente na aba [Releases](../../releases).
 2. Abra o arquivo no celular e permita a instalação pelo navegador ou pelo app de arquivos, se o Android pedir.
 
-Requer Android 15 ou mais novo. As versões são assinadas sempre com a mesma chave, então cada versão nova
+Requer Android 12 ou mais novo. As versões são assinadas sempre com a mesma chave, então cada versão nova
 instala por cima da anterior, sem perder o histórico.
 
 ## Compilar
@@ -53,13 +59,15 @@ diferente da senha do arquivo, `ASSINATURA_SENHA_CHAVE`.
 - `engine/`: motor de cálculo em Kotlin puro, sem Android, testável na JVM. Pilha RPN, registradores, TVM,
   fluxo de caixa, amortização, datas, estatística, títulos, depreciação e formatação de números.
 - `app/`: interface em Compose: visor, teclado 5×8 no retrato e 10×4 na paisagem, painel de Histórico e de
-  Pilha & Memória, tela Sobre com as licenças, e estado guardado com DataStore.
+  Pilha & Memória, tela Sobre com as licenças, e estado guardado com DataStore. A arrumação para cada tamanho de
+  tela e posição da dobra é escolhida em `ScreenLayout.kt`.
 - `tools/icone/`: script que gera os vetores do ícone.
 
 ## Testes
 
 `./gradlew :engine:test` roda os casos da especificação original, exemplos conhecidos da HP-12C, as
 correções da auditoria e os exemplos do manual do usuário (`ManualTest`), cada um com a página citada.
+`./gradlew :app:testDebugUnitTest` confere a arrumação escolhida para cada tamanho de tela.
 
 ## Idiomas
 
@@ -133,7 +141,7 @@ comparar o comportamento.
   arquitetura Android em Kotlin com Material 3.
 
 #### Tecnologias e bibliotecas
-- App Android: Kotlin, Jetpack Compose, Material 3, AndroidX (Activity, Lifecycle, DataStore) e
+- App Android: Kotlin, Jetpack Compose, Material 3, AndroidX (Activity, Lifecycle, DataStore, Window) e
   kotlinx.serialization, todos sob a Apache License 2.0. O app usa a fonte do sistema e não embarca fontes.
 - O desenho do ícone usa contornos de letras da fonte [Inter](https://rsms.me/inter/) (SIL Open Font
   License 1.1), convertidos em vetores por `tools/icone/gerar_icone.py`.

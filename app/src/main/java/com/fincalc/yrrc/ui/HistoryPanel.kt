@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,6 +54,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -64,16 +68,6 @@ import com.fincalc.yrrc.R
 @Composable
 fun HistoryPanel(state: UiState, tab: Int, onTab: (Int) -> Unit, onClose: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    var askClear by remember { mutableStateOf(false) }
-    if (askClear) {
-        ConfirmDialog(
-            title = stringResource(R.string.limpar_historico_pergunta),
-            text = pluralStringResource(R.plurals.limpar_historico_aviso, state.history.size, state.history.size),
-            confirm = stringResource(R.string.limpar),
-            onConfirm = { askClear = false; onClear() },
-            onDismiss = { askClear = false },
-        )
-    }
     Box(
         modifier
             .fillMaxSize()
@@ -87,18 +81,7 @@ fun HistoryPanel(state: UiState, tab: Int, onTab: (Int) -> Unit, onClose: () -> 
                     fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface,
                     modifier = Modifier.weight(1f).padding(vertical = 18.dp),
                 )
-                if (tab == 0 && state.history.isNotEmpty()) {
-                    val limparHistorico = stringResource(R.string.limpar_historico)
-                    Text(
-                        stringResource(R.string.limpar),
-                        fontSize = 15.sp, fontWeight = FontWeight.Medium, color = cs.primary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable { askClear = true }
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                            .semantics { contentDescription = limparHistorico },
-                    )
-                }
+                if (tab == 0) ClearButton(state, 15.sp, onClear)
                 val fechar = stringResource(R.string.fechar)
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClose).semantics { contentDescription = fechar },
@@ -119,6 +102,65 @@ fun HistoryPanel(state: UiState, tab: Int, onTab: (Int) -> Unit, onClose: () -> 
     }
 }
 
+/** Limpar, com a pergunta antes. Some quando não há nada para apagar. */
+@Composable
+private fun ClearButton(state: UiState, size: TextUnit, onClear: () -> Unit, modifier: Modifier = Modifier) {
+    var askClear by remember { mutableStateOf(false) }
+    if (askClear) {
+        ConfirmDialog(
+            title = stringResource(R.string.limpar_historico_pergunta),
+            text = pluralStringResource(R.plurals.limpar_historico_aviso, state.history.size, state.history.size),
+            confirm = stringResource(R.string.limpar),
+            onConfirm = { askClear = false; onClear() },
+            onDismiss = { askClear = false },
+        )
+    }
+    if (state.history.isEmpty()) return
+    val limparHistorico = stringResource(R.string.limpar_historico)
+    Text(
+        stringResource(R.string.limpar),
+        fontSize = size, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .clickable { askClear = true }
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .semantics { contentDescription = limparHistorico },
+    )
+}
+
+/** Histórico num cartão, para as telas grandes, onde ele fica sempre à vista. [barSpace] é a folga para a barra flutuante. */
+@Composable
+fun HistoryCard(state: UiState, onClear: () -> Unit, modifier: Modifier = Modifier, barSpace: Dp = 0.dp) {
+    Column(modifier) {
+        Box(Modifier.fillMaxWidth()) {
+            BlockTitle(stringResource(R.string.historico))
+            // o botão é mais alto que o título e não o empurra: assim os cartões lado a lado começam alinhados
+            Box(Modifier.matchParentSize().wrapContentSize(Alignment.CenterEnd, unbounded = true)) {
+                ClearButton(state, 13.sp, onClear, Modifier.offset(y = (-3).dp))
+            }
+        }
+        Surface(shape = RoundedCornerShape(26.dp), color = cardColor(), modifier = Modifier.fillMaxWidth().weight(1f)) {
+            HistoryList(
+                state, PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp + barSpace),
+                behind = cardColor(), fade = 40.dp + barSpace, align = Alignment.Bottom,
+            )
+        }
+    }
+}
+
+/** Painel das telas grandes mais estreitas: Histórico ou Pilha e memória, trocados pela barra flutuante. */
+@Composable
+fun SidePanel(state: UiState, tab: Int, onTab: (Int) -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier, dense: Boolean = false) {
+    Box(modifier) {
+        if (tab == 0) HistoryCard(state, onClear, Modifier.fillMaxSize(), barSpace = 76.dp)
+        else MemoryList(state, PaddingValues(bottom = 90.dp), dense)
+        FloatingBar(tab, onTab, Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp).padding(bottom = 12.dp))
+    }
+}
+
+@Composable
+private fun cardColor(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF1C1C1C) else Color.White
+
 /** Barra flutuante em pílula, como a do Relógio da One UI: item ativo com fundo cinza arredondado. Cada item leva o ícone e o nome. */
 @Composable
 private fun FloatingBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier) {
@@ -132,8 +174,8 @@ private fun FloatingBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier) {
         tonalElevation = 0.dp,
     ) {
         Row(Modifier.padding(7.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-            BarItem(R.drawable.ic_history, stringResource(R.string.historico), selected = tab == 0) { onTab(0) }
-            BarItem(R.drawable.ic_stack, stringResource(R.string.pilha_e_memoria), selected = tab == 1) { onTab(1) }
+            BarItem(R.drawable.ic_history, stringResource(R.string.historico), selected = tab == 0, Modifier.weight(1f, fill = false)) { onTab(0) }
+            BarItem(R.drawable.ic_stack, stringResource(R.string.pilha_e_memoria), selected = tab == 1, Modifier.weight(1f, fill = false)) { onTab(1) }
         }
     }
 }
@@ -145,13 +187,14 @@ private val RotuloDaBarra = TextStyle(
 )
 
 @Composable
-private fun BarItem(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun BarItem(icon: Int, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val bg by animateColorAsState(cs.onSurface.copy(alpha = if (selected) 0.08f else 0f), label = "fundoDoItem")
     val cor = if (selected) cs.onSurface else cs.onSurfaceVariant
     Column(
-        Modifier
-            .width(116.dp)
+        modifier
+            .widthIn(max = 116.dp)
+            .fillMaxWidth()
             .height(55.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(bg)
@@ -169,7 +212,13 @@ private fun BarItem(icon: Int, label: String, selected: Boolean, onClick: () -> 
 }
 
 @Composable
-private fun HistoryList(state: UiState) {
+private fun HistoryList(
+    state: UiState,
+    padding: PaddingValues = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 96.dp),
+    behind: Color = MaterialTheme.colorScheme.background,
+    fade: Dp = 120.dp,
+    align: Alignment.Vertical = Alignment.Top,
+) {
     val cs = MaterialTheme.colorScheme
     if (state.history.isEmpty()) {
         Text(
@@ -179,11 +228,11 @@ private fun HistoryList(state: UiState) {
         return
     }
     val estado = rememberLazyListState()
-    ComDegrade(estado, alturaDaBase = 120.dp, reversa = true) {
+    ComDegrade(estado, alturaDaBase = fade, reversa = true, fundo = behind) {
         LazyColumn(
             Modifier.fillMaxSize(), estado,
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            contentPadding = padding,
+            verticalArrangement = Arrangement.spacedBy(18.dp, align),
             reverseLayout = true,
         ) {
             items(state.history) { h ->
@@ -196,31 +245,44 @@ private fun HistoryList(state: UiState) {
     }
 }
 
+/** Pilha, registros financeiros e registradores, um cartão para cada. [dense] aproxima as linhas, onde a altura é pouca. */
 @Composable
-private fun MemoryList(state: UiState) {
+fun MemoryList(
+    state: UiState,
+    padding: PaddingValues = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
+    dense: Boolean = false,
+) {
     val estado = rememberLazyListState()
-    ComDegrade(estado, alturaDaBase = 120.dp) {
+    ComDegrade(estado, alturaDaBase = 24.dp + padding.calculateBottomPadding()) {
         LazyColumn(
             Modifier.fillMaxSize(), estado,
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
+            contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { Block(stringResource(R.string.pilha), state.stack) }
-            item { Block(stringResource(R.string.financeiro), state.financial + InfoRow(stringResource(R.string.fluxos_de_caixa), state.cashFlowCount)) }
-            item { Block(stringResource(R.string.registradores), state.registers, twoColumns = true) }
+            item { Block(stringResource(R.string.pilha), state.stack, dense = dense) }
+            item { Block(stringResource(R.string.financeiro), state.financial + InfoRow(stringResource(R.string.fluxos_de_caixa), state.cashFlowCount), dense = dense) }
+            item { Block(stringResource(R.string.registradores), state.registers, twoColumns = true, dense = dense) }
         }
     }
 }
 
 @Composable
-private fun Block(title: String, rows: List<InfoRow>, twoColumns: Boolean = false) {
+private fun BlockTitle(title: String) {
+    Text(
+        title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+fun Block(title: String, rows: List<InfoRow>, twoColumns: Boolean = false, dense: Boolean = false) {
     val cs = MaterialTheme.colorScheme
-    val dark = cs.background.luminance() < 0.5f
+    val space = if (dense) 5.dp else 10.dp
     Column {
-        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = cs.primary, modifier = Modifier.padding(start = 12.dp, bottom = 6.dp))
+        BlockTitle(title)
         Surface(
             shape = RoundedCornerShape(26.dp),
-            color = if (dark) Color(0xFF1C1C1C) else Color.White,
+            color = cardColor(),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(vertical = 6.dp)) {
@@ -228,13 +290,13 @@ private fun Block(title: String, rows: List<InfoRow>, twoColumns: Boolean = fals
                     val half = (rows.size + 1) / 2
                     for (idx in 0 until half) {
                         Row(Modifier.fillMaxWidth()) {
-                            ValueLine(rows[idx], Modifier.weight(1f))
-                            rows.getOrNull(idx + half)?.let { ValueLine(it, Modifier.weight(1f)) } ?: Spacer(Modifier.weight(1f))
+                            ValueLine(rows[idx], Modifier.weight(1f), space)
+                            rows.getOrNull(idx + half)?.let { ValueLine(it, Modifier.weight(1f), space) } ?: Spacer(Modifier.weight(1f))
                         }
                     }
                 } else {
                     rows.forEachIndexed { idx, r ->
-                        ValueLine(r, Modifier.fillMaxWidth())
+                        ValueLine(r, Modifier.fillMaxWidth(), space)
                         if (idx < rows.size - 1) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = cs.outlineVariant.copy(alpha = 0.4f))
                     }
                 }
@@ -244,9 +306,9 @@ private fun Block(title: String, rows: List<InfoRow>, twoColumns: Boolean = fals
 }
 
 @Composable
-private fun ValueLine(r: InfoRow, modifier: Modifier) {
+private fun ValueLine(r: InfoRow, modifier: Modifier, vertical: Dp) {
     val cs = MaterialTheme.colorScheme
-    Row(modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(horizontal = 18.dp, vertical = vertical), verticalAlignment = Alignment.CenterVertically) {
         Text(r.label, fontSize = 14.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
         Text(r.value, fontSize = 15.sp, color = cs.onSurface)
     }

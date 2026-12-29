@@ -13,10 +13,10 @@ android {
 
     defaultConfig {
         applicationId = "com.fincalc.yrrc"
-        minSdk = 35
+        minSdk = 31
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.0.1"
+        versionCode = 12
+        versionName = "1.1.0"
     }
 
     // Chave fixa de assinatura. Ela fica fora do repositório: o CI recebe o arquivo e as senhas pelos
@@ -70,8 +70,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.window)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
+    testImplementation(libs.kotlin.test.junit)
 }

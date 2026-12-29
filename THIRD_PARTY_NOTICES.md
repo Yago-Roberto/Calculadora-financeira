@@ -7,7 +7,7 @@ O app usa os componentes abaixo, cada um sob a sua própria licença. Nenhum del
 
 - Kotlin standard library — JetBrains s.r.o. e colaboradores
 - kotlinx.serialization — JetBrains s.r.o. e colaboradores
-- AndroidX: Core, Activity, Lifecycle, DataStore — The Android Open Source Project
+- AndroidX: Core, Activity, Lifecycle, DataStore, Window — The Android Open Source Project
 - Jetpack Compose (UI, Foundation, Material 3) — The Android Open Source Project
 
 ## Ícones

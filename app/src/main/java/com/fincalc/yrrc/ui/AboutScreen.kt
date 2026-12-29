@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -168,7 +169,8 @@ private fun Licenses(onBack: () -> Unit) {
         }
         val componentes = componentes()
         val estado = rememberLazyListState()
-        ComDegrade(estado, alturaDaBase = 72.dp) {
+        // numa tela larga, linhas de ponta a ponta são difíceis de ler
+        Box(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.CenterHorizontally)) { ComDegrade(estado, alturaDaBase = 72.dp) {
             LazyColumn(
                 Modifier.fillMaxSize(), estado,
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 40.dp),
@@ -204,7 +206,7 @@ private fun Licenses(onBack: () -> Unit) {
                     }
                 }
             }
-        }
+        } }
     }
 }
 

@@ -30,6 +30,9 @@ jobs:
       - name: Testes do motor de cálculo
         run: ./gradlew :engine:test --console=plain 2>&1 | tee motor.log; exit ${PIPESTATUS[0]}
 
+      - name: Testes da arrumação das telas
+        run: ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee telas.log; exit ${PIPESTATUS[0]}
+
       - name: APK de debug
         run: ./gradlew :app:assembleDebug --console=plain 2>&1 | tee apk.log; exit ${PIPESTATUS[0]}
 
@@ -64,7 +67,7 @@ jobs:
       - name: Erros em anotações
         if: failure()
         run: |
-          for f in motor.log apk.log release.log; do
+          for f in motor.log telas.log apk.log release.log; do
             [ -f "$f" ] || continue
             grep -nE '^e: |FAILED|error:|What went wrong|Could not|AssertionError|esperado|expected:' "$f" | head -40 | while IFS= read -r line; do
               echo "::error title=$f::${line:0:900}"

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calculadora Financeira</string>
+    <string name="historico">Histórico</string>
+    <string name="sobre_e_licencas">Sobre e licenças</string>
+    <string name="visor">Visor: %1$s</string>
+    <string name="limpar_historico_pergunta">Limpar o histórico?</string>
+    <string name="limpar">Limpar</string>
+    <string name="limpar_historico">Limpar histórico</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="fechar">Fechar</string>
+    <string name="pilha_e_memoria_titulo">Pilha &amp; Memória</string>
+    <string name="pilha_e_memoria">Pilha e memória</string>
+    <string name="historico_vazio">Nenhum cálculo ainda</string>
+    <string name="pilha">Pilha</string>
+    <string name="financeiro">Financeiro</string>
+    <string name="fluxos_de_caixa">Fluxos de caixa (n)</string>
+    <string name="registradores">Registradores</string>
+    <string name="voltar">Voltar</string>
+    <string name="info_no_android">Informações do app no Android</string>
+    <string name="versao">Versão %1$s</string>
+    <string name="licencas">Licenças de código aberto</string>
+    <string name="ver_licenca">Ver o texto da licença</string>
+    <string name="ocultar_licenca">Ocultar o texto da licença</string>
+    <string name="codigo_no_github">Código-fonte no GitHub</string>
+    <string name="credito_app">Yago Roberto Reis Costa · Apache License 2.0, sem garantia</string>
+    <string name="credito_kotlin">JetBrains s.r.o. e colaboradores · Apache 2.0</string>
+    <string name="credito_androidx">Core, Activity, Lifecycle, DataStore, Compose UI, Foundation e Material 3 · Android Open Source Project · Apache 2.0</string>
+
+    <!-- Palavras que entram nas linhas do histórico -->
+    <string name="hist_juros">juros</string>
+    <string name="hist_amortizacao">amort.</string>
+    <string name="hist_dias">dias</string>
+    <string name="hist_cupom">cupom</string>
+    <string name="hist_rendimento">rend.</string>
+    <string name="hist_preco">preço</string>
+    <string name="hist_ano">ano</string>
+    <string name="hist_fatorial">fat</string>
+
+    <plurals name="limpar_historico_aviso">
+        <item quantity="one">O cálculo do histórico será apagado.</item>
+        <item quantity="many">Os %1$d cálculos do histórico serão apagados.</item>
+        <item quantity="other">Os %1$d cálculos do histórico serão apagados.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Financial Calculator</string>
+    <string name="historico">History</string>
+    <string name="sobre_e_licencas">About and licenses</string>
+    <string name="visor">Display: %1$s</string>
+    <string name="limpar_historico_pergunta">Clear history?</string>
+    <string name="limpar">Clear</string>
+    <string name="limpar_historico">Clear history</string>
+    <string name="cancelar">Cancel</string>
+    <string name="fechar">Close</string>
+    <string name="pilha_e_memoria_titulo">Stack &amp; Memory</string>
+    <string name="pilha_e_memoria">Stack &amp; memory</string>
+    <string name="historico_vazio">No calculations yet</string>
+    <string name="pilha">Stack</string>
+    <string name="financeiro">Financial</string>
+    <string name="fluxos_de_caixa">Cash flows (n)</string>
+    <string name="registradores">Registers</string>
+    <string name="voltar">Back</string>
+    <string name="info_no_android">App info in Android settings</string>
+    <string name="versao">Version %1$s</string>
+    <string name="licencas">Open source licenses</string>
+    <string name="ver_licenca">Show license text</string>
+    <string name="ocultar_licenca">Hide license text</string>
+    <string name="codigo_no_github">Source code on GitHub</string>
+    <string name="credito_app">Yago Roberto Reis Costa · Apache License 2.0, no warranty</string>
+    <string name="credito_kotlin">JetBrains s.r.o. and contributors · Apache 2.0</string>
+    <string name="credito_androidx">Core, Activity, Lifecycle, DataStore, Compose UI, Foundation and Material 3 · Android Open Source Project · Apache 2.0</string>
+
+    <!-- Palavras que entram nas linhas do histórico -->
+    <string name="hist_juros">interest</string>
+    <string name="hist_amortizacao">principal</string>
+    <string name="hist_dias">days</string>
+    <string name="hist_cupom">coupon</string>
+    <string name="hist_rendimento">yield</string>
+    <string name="hist_preco">price</string>
+    <string name="hist_ano">year</string>
+    <string name="hist_fatorial">fact</string>
+
+    <plurals name="limpar_historico_aviso">
+        <item quantity="one">The calculation in the history will be deleted.</item>
+        <item quantity="other">All %1$d calculations in the history will be deleted.</item>
+    </plurals>
+</resources>

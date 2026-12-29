@@ -49,6 +49,9 @@ jobs:
           [ "$s" = 0 ] || exit "$s"
           v=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           mkdir -p saida && cp app/build/outputs/apk/release/app-release.apk "saida/CalculadoraFinanceira-$v.apk"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cert=$("$bt/apksigner" verify --print-certs saida/*.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          echo "::notice title=Certificado do APK::SHA-256 $cert"
 
       - name: Resumo dos testes
         if: always()

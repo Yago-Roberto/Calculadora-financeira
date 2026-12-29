@@ -8,6 +8,12 @@ Calculadora financeira RPN para Android que segue o funcionamento da HP-12C, com
 One UI e as cores dinâmicas do sistema (Material You). Feita em Kotlin com Jetpack Compose, sem anúncios,
 sem conta e sem acesso à internet. Projeto independente: veja o [aviso legal](#aviso-legal).
 
+<p align="center">
+  <img src="docs/prints/escuro.jpg" alt="Calculadora no tema escuro" width="300">
+  &nbsp;
+  <img src="docs/prints/claro.jpg" alt="Calculadora no tema claro" width="300">
+</p>
+
 ## Recursos
 
 - **RPN de verdade:** pilha X, Y, Z, T e LSTx, 20 registradores e aritmética nos registradores.

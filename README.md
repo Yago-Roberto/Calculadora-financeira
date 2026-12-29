@@ -37,8 +37,8 @@ Com o JDK 17 ou mais novo e o Android SDK:
 ./gradlew :app:assembleDebug  # APK de teste
 ```
 
-O APK de release assinado sai do GitHub Actions a cada tag `v*` (por exemplo `v1.0`), que também cria a
-versão na aba Releases. A chave fica fora do repositório, nos secrets do GitHub Actions:
+O APK de release assinado sai do GitHub Actions: ao publicar uma versão na aba Releases (por exemplo
+`v1.0`), ele é gerado e anexado a ela. A chave fica fora do repositório, nos secrets do GitHub Actions:
 `ASSINATURA_BASE64` (o arquivo `.jks` em base64), `ASSINATURA_SENHA`, `ASSINATURA_ALIAS` e, se for
 diferente da senha do arquivo, `ASSINATURA_SENHA_CHAVE`.
 

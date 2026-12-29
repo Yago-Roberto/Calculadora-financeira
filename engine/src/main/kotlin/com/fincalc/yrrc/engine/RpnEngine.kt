@@ -175,12 +175,16 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
         expNeg = false
     }
 
-    private fun check(v: Double): Double {
+    /**
+     * Todo resultado passa por aqui: dentro da faixa da HP-12C e com os 10 algarismos que ela guarda. Sem isso,
+     * o resto da conta em binário aparece (0,29 × 100 daria 28,999999999999996, e INTG mostraria 28).
+     */
+    private fun check(v: Double, digits: Int = 10): Double {
         if (v.isNaN()) throw CalcError(0)
         if (v > NumberFormat.MAX) return NumberFormat.MAX
         if (v < -NumberFormat.MAX) return -NumberFormat.MAX
         if (abs(v) < 1e-99) return 0.0
-        return v
+        return NumberFormat.significant(v, digits)
     }
 
     // ---------------------------------------------------------------- teclas
@@ -415,8 +419,8 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
         finLast = false
         if (p == Prefix.RCL_G) {
             when (key) {
-                Key.PV -> push(regs[0])
-                Key.PMT -> { val k = n.toInt().coerceIn(0, 19); push(regs[k]); if (n >= 1) n -= 1 }
+                Key.PV -> push(check(regs[0]))
+                Key.PMT -> { val k = n.toInt().coerceIn(0, 19); push(check(regs[k])); if (n >= 1) n -= 1 }
                 Key.FV -> push(nj[n.toInt().coerceIn(0, 19)].toDouble())
                 else -> {}
             }
@@ -426,7 +430,7 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
             Key.N -> push(n); Key.I -> push(i); Key.PV -> push(pv); Key.PMT -> push(pmt); Key.FV -> push(fv)
             else -> regIndex(key, p == Prefix.RCL_DOT)?.let {
                 if (it >= availableRegs) throw CalcError(6)
-                push(regs[it])
+                push(check(regs[it]))
             }
         }
     }
@@ -488,7 +492,7 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
                 i = r; x = r; stackLift = true  // substitui X, sem elevar a pilha (p.180)
                 history("IRR", r)
             }
-            Key.PMT -> { commitEntry(); lastX = x; x = NumberFormat.roundToDisplay(x, decimals, sci); stackLift = true }
+            Key.PMT -> { commitEntry(); lastX = x; x = check(NumberFormat.roundToDisplay(x, decimals, sci)); stackLift = true }
             Key.YX -> bondPrice()
             Key.INV -> bondYield()
             Key.PCT_T -> depreciation(Finance.DepMethod.SL)
@@ -525,8 +529,9 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
             Key.PV -> { commitEntry(); regs[0] = x; n = 0.0; nj[0] = 1; stackLift = true }
             Key.PMT -> {
                 commitEntry()
+                if (n < 0 || n >= 19) throw CalcError(6)
                 val k = floor(n).toInt() + 1
-                if (k > 19 || k >= availableRegs) throw CalcError(6)
+                if (k >= availableRegs) throw CalcError(6)
                 n = k.toDouble(); regs[k] = x; nj[k] = 1; stackLift = true
             }
             Key.FV -> {
@@ -573,7 +578,7 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
     private fun amort() {
         commitEntry()
         val p = x
-        if (p <= 0 || p != floor(p) || i <= -100) throw CalcError(5)
+        if (p <= 0 || p != floor(p) || p > Finance.MAX_PERIODS || i <= -100) throw CalcError(5)
         val rate = i / 100
         // como na HP-12C: PV e PMT são arredondados pelo número de casas do visor antes de amortizar
         pv = roundDisp(pv)
@@ -582,11 +587,11 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
         var totalPrin = 0.0
         var bal = pv
         repeat(p.toInt()) { k ->
-            val interest = if (begin && k == 0 && n <= 0.0) 0.0 else roundDisp(-bal * rate)
+            val interest = if (begin && k == 0 && n <= 0.0) 0.0 else roundDisp(check(-bal * rate))
             val principal = pmt - interest
             totalInt += interest
             totalPrin += principal
-            bal += principal
+            bal = check(bal + principal)
         }
         pv = check(bal)
         n += p
@@ -704,12 +709,13 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
     private fun sigma(sign: Int) {
         commitEntry()
         val s = sign.toDouble()
-        regs[1] = check(regs[1] + s)
-        regs[2] = check(regs[2] + s * x)
-        regs[3] = check(regs[3] + s * x * x)
-        regs[4] = check(regs[4] + s * y)
-        regs[5] = check(regs[5] + s * y * y)
-        regs[6] = check(regs[6] + s * x * y)
+        // as somas guardam 15 algarismos, para a média e o desvio não perderem precisão; RCL traz 10
+        regs[1] = check(regs[1] + s, 15)
+        regs[2] = check(regs[2] + s * x, 15)
+        regs[3] = check(regs[3] + s * x * x, 15)
+        regs[4] = check(regs[4] + s * y, 15)
+        regs[5] = check(regs[5] + s * y * y, 15)
+        regs[6] = check(regs[6] + s * x * y, 15)
         lastX = x
         x = regs[1]
         stackLift = false
@@ -719,33 +725,40 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
         commitEntry()
         val cnt = regs[1]
         if (cnt == 0.0) throw CalcError(2)
-        push(regs[4] / cnt)
-        push(regs[2] / cnt)
+        push(check(regs[4] / cnt))
+        push(check(regs[2] / cnt))
+    }
+
+    /** nΣx² − (Σx)²; o que sobra só de arredondamento conta como zero (valores todos iguais). */
+    private fun spread(cnt: Double, sumSq: Double, sum: Double): Double {
+        val a = cnt * sumSq
+        val d = a - sum * sum
+        return if (abs(d) <= abs(a) * 2e-14) 0.0 else d
     }
 
     private fun stdDev() {
         commitEntry()
         val cnt = regs[1]
         if (cnt <= 1) throw CalcError(2)
-        val vx = (cnt * regs[3] - regs[2] * regs[2]) / (cnt * (cnt - 1))
-        val vy = (cnt * regs[5] - regs[4] * regs[4]) / (cnt * (cnt - 1))
+        val vx = spread(cnt, regs[3], regs[2]) / (cnt * (cnt - 1))
+        val vy = spread(cnt, regs[5], regs[4]) / (cnt * (cnt - 1))
         if (vx < 0 || vy < 0) throw CalcError(2)
-        push(sqrt(vy))
-        push(sqrt(vx))
+        push(check(sqrt(vy)))
+        push(check(sqrt(vx)))
     }
 
     private fun weightedMean() {
         commitEntry()
         if (regs[2] == 0.0) throw CalcError(2)
-        push(regs[6] / regs[2])
+        push(check(regs[6] / regs[2]))
     }
 
     private fun estimate(yFromX: Boolean) {
         commitEntry()
         val cnt = regs[1]
         val sx = regs[2]; val sx2 = regs[3]; val sy = regs[4]; val sy2 = regs[5]; val sxy = regs[6]
-        val dx = cnt * sx2 - sx * sx
-        val dy = cnt * sy2 - sy * sy
+        val dx = spread(cnt, sx2, sx)
+        val dy = spread(cnt, sy2, sy)
         if (cnt < 2 || dx == 0.0) throw CalcError(2)
         val b = (cnt * sxy - sx * sy) / dx
         val a = (sy - b * sx) / cnt
@@ -761,7 +774,7 @@ class RpnEngine(snapshot: EngineSnapshot = EngineSnapshot()) {
         x = check(est)
         lift()
         x = check(est)
-        y = r
+        y = check(r)
         stackLift = true
     }
 

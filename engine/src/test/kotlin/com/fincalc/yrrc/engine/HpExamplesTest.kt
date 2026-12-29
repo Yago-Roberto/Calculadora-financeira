@@ -78,12 +78,12 @@ class HpExamplesTest {
 
     @Test fun jurosSimples365() {
         assertDisplay("10.000,00", e().keys("60 n 12 i 10000_ PV INT x<>y"))
-        assertNear(197.2602739726, e().keys("60 n 12 i 10000_ PV INT RDN RDN").x, 1e-8)
+        assertNear(197.260274, e().keys("60 n 12 i 10000_ PV INT RDN RDN").x, 1e-8)
     }
 
     @Test fun precoDeTitulo() {
         val c = e().keys("4.75 i 6.75 PMT 28.042004 ENTER 4.062018 PRICE")
-        assertNear(120.3795648400, c.x, 1e-8)
+        assertNear(120.3795648, c.x, 1e-8)
         assertNear(2.6926229508, c.y, 1e-8)
         val d = e().keys("120.37956484 PV 6.75 PMT 28.042004 ENTER 4.062018 YTM")
         assertNear(4.75, d.x, 1e-6)

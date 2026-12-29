@@ -14,6 +14,9 @@ class CalcError(val code: Int) : Exception("Error $code")
 /** Rotinas financeiras puras. Taxas sempre em porcentagem, como na HP. */
 object Finance {
 
+    /** Limite de períodos das contas feitas um a um (AMORT, SOYD e DB), para um número errado não travar o app. */
+    const val MAX_PERIODS = 100_000.0
+
     /**
      * Equação do valor do dinheiro no tempo da HP-12C. Com n fracionário, o período
      * incompleto usa juros simples, ou compostos se o indicador C estiver ligado.
@@ -213,6 +216,7 @@ object Finance {
 
     fun depreciation(method: DepMethod, life: Double, factorPct: Double, cost: Double, salvage: Double, yearD: Double): Depreciation {
         if (life <= 0 || yearD <= 0 || yearD != floor(yearD)) throw CalcError(5)
+        if (method != DepMethod.SL && yearD > MAX_PERIODS) throw CalcError(5)
         val year = yearD.toInt()
         val base = cost - salvage
         return when (method) {

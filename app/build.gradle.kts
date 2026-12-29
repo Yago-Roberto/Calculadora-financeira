@@ -15,8 +15,8 @@ android {
         applicationId = "com.fincalc.yrrc"
         minSdk = 35
         targetSdk = 37
-        versionCode = 10
-        versionName = "1.0"
+        versionCode = 11
+        versionName = "1.0.1"
     }
 
     // Chave fixa de assinatura. Ela fica fora do repositório: o CI recebe o arquivo e as senhas pelos

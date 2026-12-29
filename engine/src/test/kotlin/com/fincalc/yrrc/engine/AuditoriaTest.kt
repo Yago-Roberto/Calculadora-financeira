@@ -45,8 +45,8 @@ class AuditoriaTest {
     @Test fun tituloComVencimentoNoFimDoMes() {
         // vencimento em 28/02/2027 (último dia do mês): os cupons caem em 31/08, não em 28/08
         val c = e().keys("5 i 6 PMT 15.092026 ENTER 28.022027 PRICE")
-        assertNear(100.44271256842667, c.x, 1e-9)
-        assertNear(0.24861878453038672, c.y, 1e-12)
+        assertNear(100.4427126, c.x, 1e-9)
+        assertNear(0.2486187845, c.y, 1e-12)
     }
 
     @Test fun ytmGuardaEmI() {

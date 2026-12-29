@@ -93,8 +93,10 @@ Segue o manual do usuário da HP-12C (Seções 8 a 11):
 <details>
 <summary><strong>Diferenças conhecidas em relação à HP-12C</strong></summary>
 
-- Contas em ponto flutuante de 64 bits, e não em BCD de 10 dígitos como a calculadora física: o último
-  dígito pode diferir em casos extremos.
+- Cada resultado é arredondado para 10 algarismos, como na calculadora física, mas a conta por dentro é em
+  ponto flutuante de 64 bits, e não em BCD: o 10º algarismo pode diferir.
+- As somas da estatística guardam 15 algarismos, para a média e o desvio perderem menos precisão.
+- AMORT, SOYD e DB aceitam até 100.000 períodos; acima disso, dão Error 5.
 - O manual não diz se x̄ e s elevam a pilha; o app eleva, como as referências.
 - A tecla ⌫ não existe na HP-12C.
 

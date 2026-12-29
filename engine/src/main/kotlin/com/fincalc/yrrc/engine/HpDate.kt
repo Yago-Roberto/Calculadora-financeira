@@ -63,7 +63,8 @@ data class HpDate(val year: Int, val month: Int, val day: Int) : Comparable<HpDa
 
         /** Lê o número do visor como data. Lança [CalcError] 8 se não for uma data válida. */
         fun parse(value: Double, dmy: Boolean): HpDate {
-            if (value < 0) throw CalcError(8)
+            // dia ou mês tem no máximo dois algarismos; além disso não é data
+            if (value < 0 || value >= 100) throw CalcError(8)
             val bd = BigDecimal(abs(value).toString()).setScale(6, RoundingMode.HALF_UP)
             val s = bd.toPlainString()
             val (ip, fp) = s.split('.').let { it[0] to it[1] }

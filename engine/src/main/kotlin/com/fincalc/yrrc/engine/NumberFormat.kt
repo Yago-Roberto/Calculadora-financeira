@@ -3,6 +3,7 @@
 package com.fincalc.yrrc.engine
 
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import kotlin.math.abs
 import kotlin.math.floor
@@ -35,6 +36,11 @@ object NumberFormat {
         if (rounded >= 1e10) return scientific(v, 6)
         return fixed(if (v < 0) -rounded else rounded, dec)
     }
+
+    /** Arredonda para [digits] algarismos significativos: a HP-12C guarda 10 em cada número. */
+    fun significant(v: Double, digits: Int = DIGITS): Double =
+        if (v == 0.0 || v.isNaN() || v.isInfinite()) v
+        else BigDecimal(v.toString()).round(MathContext(digits, RoundingMode.HALF_UP)).toDouble()
 
     fun round(a: Double, dec: Int): Double =
         BigDecimal(a.toString()).setScale(dec, RoundingMode.HALF_UP).toDouble()

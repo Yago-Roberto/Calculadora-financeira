@@ -28,7 +28,8 @@ android {
                 storeFile = chave
                 storePassword = System.getenv("ASSINATURA_SENHA")
                 keyAlias = System.getenv("ASSINATURA_ALIAS")
-                keyPassword = System.getenv("ASSINATURA_SENHA_CHAVE") ?: System.getenv("ASSINATURA_SENHA")
+                // o CI passa a variável vazia quando o secret não existe; aí vale a senha do arquivo
+                keyPassword = System.getenv("ASSINATURA_SENHA_CHAVE")?.takeIf { it.isNotEmpty() } ?: System.getenv("ASSINATURA_SENHA")
             }
         }
     }

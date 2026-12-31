@@ -1,3 +1,9 @@
+## 1.1.1
+
+**Visual**
+- Ícone novo, com volume, no padrão da One UI 8.5.
+- Fundo, cartões e textos secundários com as cores do sistema, no tema claro e no escuro. As cores das teclas continuam as mesmas.
+
 ## 1.1.0
 
 **Novo**

@@ -61,7 +61,7 @@ diferente da senha do arquivo, `ASSINATURA_SENHA_CHAVE`.
 - `app/`: interface em Compose: visor, teclado 5×8 no retrato e 10×4 na paisagem, painel de Histórico e de
   Pilha & Memória, tela Sobre com as licenças, e estado guardado com DataStore. A arrumação para cada tamanho de
   tela e posição da dobra é escolhida em `ScreenLayout.kt`.
-- `tools/icone/`: script que gera os vetores do ícone.
+- `tools/icone/`: desenho do ícone do app em SVG.
 
 ## Testes
 
@@ -114,8 +114,7 @@ Segue o manual do usuário da HP-12C (Seções 8 a 11):
 <summary><strong>Ícone e tela de abertura</strong></summary>
 
 O ícone é adaptável (teclas f, g e ENTER na frente, fundo cinza atrás) e tem camada monocromática para os
-ícones temáticos do Android. Os vetores em `app/src/main/res/drawable/ic_launcher_*.xml` saem de
-`tools/icone/gerar_icone.py` (requer fontTools, cairosvg e a fonte Inter). A tela de abertura usa a API do
+ícones temáticos do Android. A frente é exportada de `tools/icone/icone_frente.svg` em 432 px. A tela de abertura usa a API do
 Android 12+, com o fundo tirado da paleta do sistema.
 
 Os seis ícones da interface (voltar, seta, fechar, histórico, informações e pilha) são desenho próprio, em
@@ -144,7 +143,7 @@ comparar o comportamento.
 - App Android: Kotlin, Jetpack Compose, Material 3, AndroidX (Activity, Lifecycle, DataStore, Window) e
   kotlinx.serialization, todos sob a Apache License 2.0. O app usa a fonte do sistema e não embarca fontes.
 - O desenho do ícone usa contornos de letras da fonte [Inter](https://rsms.me/inter/) (SIL Open Font
-  License 1.1), convertidos em vetores por `tools/icone/gerar_icone.py`.
+  License 1.1), convertidos em vetores em `tools/icone/icone_frente.svg`.
 
 Detalhes em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

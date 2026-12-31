@@ -159,7 +159,7 @@ fun SidePanel(state: UiState, tab: Int, onTab: (Int) -> Unit, onClear: () -> Uni
 }
 
 @Composable
-private fun cardColor(): Color = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF1C1C1C) else Color.White
+private fun cardColor(): Color = MaterialTheme.colorScheme.surfaceContainer
 
 /** Barra flutuante em pílula, como a do Relógio da One UI: item ativo com fundo cinza arredondado. Cada item leva o ícone e o nome. */
 @Composable
@@ -169,7 +169,7 @@ private fun FloatingBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = if (dark) Color(0xFF2A2A2A) else Color.White,
+        color = if (dark) cs.surfaceContainerHigh else Color.White,
         shadowElevation = 6.dp,
         tonalElevation = 0.dp,
     ) {

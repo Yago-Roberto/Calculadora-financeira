@@ -45,8 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -160,7 +158,7 @@ private fun Botao(texto: String, modifier: Modifier = Modifier, onClick: () -> U
 private fun Licenses(onBack: () -> Unit) {
     val uri = LocalUriHandler.current
     val cs = MaterialTheme.colorScheme
-    val cartao = if (cs.background.luminance() < 0.5f) Color(0xFF1C1C1C) else Color.White
+    val cartao = cs.surfaceContainer
     var aberto by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {

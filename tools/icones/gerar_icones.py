@@ -97,7 +97,7 @@ def previa(escuro):
     fundo = "#000000" if escuro else "#F6F6F6"
     texto = "#FAFAFA" if escuro else "#111111"
     sec = "#A0A0A0" if escuro else "#6B6B6B"
-    cartao = "#1C1C1C" if escuro else "#FFFFFF"
+    cartao = "#252525" if escuro else "#FAFAFA"
     pilula = "#2A2A2A" if escuro else "#FFFFFF"
     ativo = "#3A3A3A" if escuro else "#E9E9E9"
     k = 2
